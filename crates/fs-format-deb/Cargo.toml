@@ -1,0 +1,23 @@
+[package]
+name = "fs-format-deb"
+description = "The file side of the Debian package format: a PackageSpec in, the bytes of a .deb out (bytes in and out; no signing, no network, no install). The system side (apt, dpkg) is not here: it is a kind of PackageSystem in fs-os-linux"
+version.workspace = true
+authors.workspace = true
+repository.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish = ["freesynergy"]
+
+[lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+
+[dependencies]
+# The one description of a package.
+fs-lib-package-spec = { path = "../../../fs-lib-package-spec/crates/fs-lib-package-spec", version = "0.0.1", registry = "freesynergy" }
+# Foreign code, wrapped and never forked (pure Rust, no C library): the `.deb` container is an ar archive of two gzip tar files.
+ar = "0.9"
+tar = "0.4"
+flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
+# The `md5sums` file of a deb lists MD5 sums by the format's definition; it is a checksum for transport, never a security proof.
+md-5 = "0.10"

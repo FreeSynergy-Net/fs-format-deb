@@ -1,0 +1,8 @@
+# Changelog
+
+Version = tag.
+
+## 0.0.1
+
+- Working version, only lightly tested, may change. Written with AI help (Claude Sonnet 5.5).
+- First slice (AI-written, Claude Sonnet 5.5, C15; Added): `bytes`, `write` and `file_name` for a `PackageSpec`, moved from `fs-blueprint` (`package_deb.rs`, `package_deb_tar.rs`). Bytes only: no file, no clock (the date is `PackageSpec::source_date`). Tests read the `.deb` back with `ar`, `tar` and `flate2`: members and their order, the control file with every relation, files, folders, links, md5sums, CPU names and file name, refused control-file values, same input = same bytes (also in another order), another date = other bytes, a refused description writes nothing.
