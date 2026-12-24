@@ -63,8 +63,14 @@ fn spec() -> PackageSpec {
         description: "First line.\n\nSecond line.".into(),
         url: Some("https://example.org/thing".into()),
         files: vec![
-            SpecFile::dir("/usr/share/thing", 0o750).unwrap(),
-            SpecFile::file("/usr/share/thing/a.txt", b"hello\n".to_vec(), 0o644, false).unwrap(),
+            SpecFile::dir("/usr/share/freesynergy/thing", 0o750).unwrap(),
+            SpecFile::file(
+                "/usr/share/freesynergy/thing/a.txt",
+                b"hello\n".to_vec(),
+                0o644,
+                false,
+            )
+            .unwrap(),
             SpecFile::file(
                 "/etc/freesynergy/thing.conf",
                 b"x=1\n".to_vec(),
@@ -73,7 +79,7 @@ fn spec() -> PackageSpec {
             )
             .unwrap(),
         ],
-        links: vec![Link::new("/usr/bin/thing", "fs-starter").unwrap()],
+        links: vec![Link::new("/usr/bin/fs-thing", "fs-starter").unwrap()],
         requires: vec![
             Req {
                 name: "fs-starter".into(),
@@ -144,18 +150,18 @@ fn the_control_file_carries_every_relation_of_the_spec() {
 fn the_data_has_files_folders_links_and_matching_md5sums() {
     let m = members(&bytes(&spec()).unwrap());
     let d = unpack(&m[2].1);
-    assert_eq!(d["usr/share/thing/a.txt"].2, b"hello\n");
+    assert_eq!(d["usr/share/freesynergy/thing/a.txt"].2, b"hello\n");
     assert_eq!(
-        d["usr/share/thing/"].1, 0o750,
+        d["usr/share/freesynergy/thing/"].1, 0o750,
         "an own folder keeps its mode"
     );
     assert_eq!(d["usr/"].1, 0o755, "a folder above is made with 0755");
-    let l = &d["usr/bin/thing"];
+    let l = &d["usr/bin/fs-thing"];
     assert!(l.0.is_symlink());
     assert_eq!(l.2, b"fs-starter");
     let sums = String::from_utf8(unpack(&m[1].1)["md5sums"].2.clone()).unwrap();
     assert!(
-        sums.contains("b1946ac92492d2347c6235b4d2611184  usr/share/thing/a.txt\n"),
+        sums.contains("b1946ac92492d2347c6235b4d2611184  usr/share/freesynergy/thing/a.txt\n"),
         "{sums}"
     );
     assert!(sums.contains("etc/freesynergy/thing.conf"), "{sums}");
@@ -208,7 +214,7 @@ fn another_source_date_gives_other_bytes() {
 #[test]
 fn a_description_that_fails_its_own_check_writes_nothing() {
     let mut bad = spec();
-    bad.links = vec![Link::new("/usr/bin/evil", "sh").unwrap()];
+    bad.links = vec![Link::new("/usr/bin/fs-evil", "sh").unwrap()];
     assert!(bytes(&bad).is_err());
 }
 
