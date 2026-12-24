@@ -73,9 +73,9 @@ fn spec() -> PackageSpec {
         description: "First line.\n\nSecond line.".into(),
         url: Some("https://example.org/thing".into()),
         files: vec![
-            SpecFile::dir("/usr/share/freesynergy/thing", 0o750).unwrap(),
+            SpecFile::dir("/usr/share/freesynergy/programs/thing", 0o750).unwrap(),
             SpecFile::file(
-                "/usr/share/freesynergy/thing/a.txt",
+                "/usr/share/freesynergy/programs/thing/a.txt",
                 b"hello\n".to_vec(),
                 0o644,
                 false,
@@ -110,8 +110,9 @@ fn spec() -> PackageSpec {
         }],
         conflicts: vec!["fs-other".into()],
         source_date: 1_700_000_000,
-        kind: fs_lib_package_spec::PackageKind::Data,
+        kind: fs_lib_package_spec::PackageKind::Program,
         capability_prefixes: Vec::new(),
+        extra_binaries: Vec::new(),
     }
 }
 
@@ -162,9 +163,12 @@ fn the_control_file_carries_every_relation_of_the_spec() {
 fn the_data_has_files_folders_links_and_matching_md5sums() {
     let m = members(&made(&spec()).unwrap());
     let d = unpack(&m[2].1);
-    assert_eq!(d["usr/share/freesynergy/thing/a.txt"].2, b"hello\n");
     assert_eq!(
-        d["usr/share/freesynergy/thing/"].1, 0o750,
+        d["usr/share/freesynergy/programs/thing/a.txt"].2,
+        b"hello\n"
+    );
+    assert_eq!(
+        d["usr/share/freesynergy/programs/thing/"].1, 0o750,
         "an own folder keeps its mode"
     );
     assert_eq!(d["usr/"].1, 0o755, "a folder above is made with 0755");
@@ -173,7 +177,9 @@ fn the_data_has_files_folders_links_and_matching_md5sums() {
     assert_eq!(l.2, b"fs-starter");
     let sums = String::from_utf8(unpack(&m[1].1)["md5sums"].2.clone()).unwrap();
     assert!(
-        sums.contains("b1946ac92492d2347c6235b4d2611184  usr/share/freesynergy/thing/a.txt\n"),
+        sums.contains(
+            "b1946ac92492d2347c6235b4d2611184  usr/share/freesynergy/programs/thing/a.txt\n"
+        ),
         "{sums}"
     );
     assert!(sums.contains("etc/freesynergy/thing.conf"), "{sums}");
