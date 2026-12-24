@@ -65,7 +65,13 @@ fn spec() -> PackageSpec {
         files: vec![
             SpecFile::dir("/usr/share/thing", 0o750).unwrap(),
             SpecFile::file("/usr/share/thing/a.txt", b"hello\n".to_vec(), 0o644, false).unwrap(),
-            SpecFile::file("/etc/thing.conf", b"x=1\n".to_vec(), 0o644, true).unwrap(),
+            SpecFile::file(
+                "/etc/freesynergy/thing.conf",
+                b"x=1\n".to_vec(),
+                0o644,
+                true,
+            )
+            .unwrap(),
         ],
         links: vec![Link::new("/usr/bin/thing", "fs-starter").unwrap()],
         requires: vec![
@@ -129,7 +135,7 @@ fn the_control_file_carries_every_relation_of_the_spec() {
     }
     assert_eq!(
         String::from_utf8(ctl["conffiles"].2.clone()).unwrap(),
-        "/etc/thing.conf\n"
+        "/etc/freesynergy/thing.conf\n"
     );
     assert!(text.contains("Installed-Size: 1\n"), "{text}");
 }
@@ -152,7 +158,7 @@ fn the_data_has_files_folders_links_and_matching_md5sums() {
         sums.contains("b1946ac92492d2347c6235b4d2611184  usr/share/thing/a.txt\n"),
         "{sums}"
     );
-    assert!(sums.contains("etc/thing.conf"), "{sums}");
+    assert!(sums.contains("etc/freesynergy/thing.conf"), "{sums}");
 }
 
 #[test]
@@ -204,4 +210,20 @@ fn a_description_that_fails_its_own_check_writes_nothing() {
     let mut bad = spec();
     bad.links = vec![Link::new("/usr/bin/evil", "sh").unwrap()];
     assert!(bytes(&bad).is_err());
+}
+
+#[test]
+fn a_control_character_in_the_description_or_the_summary_is_refused() {
+    for bad in ["one\rtwo", "one\u{1b}[31mred", "one\u{0}two"] {
+        let mut s = spec();
+        s.description = bad.into();
+        assert!(bytes(&s).is_err(), "{bad:?}");
+        let mut s = spec();
+        s.summary = bad.into();
+        assert!(bytes(&s).is_err(), "{bad:?}");
+    }
+    // a line break and a tab are text, not control
+    let mut s = spec();
+    s.description = "one\n\ttwo".into();
+    assert!(bytes(&s).is_ok());
 }

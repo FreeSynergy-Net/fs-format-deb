@@ -112,6 +112,14 @@ fn control(spec: &PackageSpec, arch: &str, installed_kib: u64) -> Result<String,
             .collect::<Vec<_>>()
             .join(" ")
     ));
+    if spec
+        .description
+        .chars()
+        .chain(spec.summary.chars())
+        .any(|c| c.is_control() && c != '\n' && c != '\t')
+    {
+        return Err("deb: the description or the summary holds a control character".into());
+    }
     for line in spec.description.lines() {
         // an extended line starts with a space; an empty one is a single dot
         f.push(if line.trim().is_empty() {
