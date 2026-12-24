@@ -7,6 +7,16 @@ use fs_lib_package_spec::{Link, Obsolete, PackageSpec, Req, ReqKind, SpecFile};
 use std::collections::BTreeMap;
 use std::io::Read;
 
+/// The bytes of a description: checked first (only a `CheckedSpec` reaches the writer), a refusal of the check is a text too.
+fn made(spec: &PackageSpec) -> Result<Vec<u8>, String> {
+    bytes(&spec.clone().checked().map_err(|e| e.to_string())?)
+}
+
+/// The file name of a description, checked first.
+fn named(spec: &PackageSpec) -> Result<String, String> {
+    file_name(&spec.clone().checked().map_err(|e| e.to_string())?)
+}
+
 /// The members of a `.deb`: name -> bytes, in file order.
 fn members(deb: &[u8]) -> Vec<(String, Vec<u8>)> {
     let mut ar = ar::Archive::new(deb);
@@ -105,7 +115,7 @@ fn spec() -> PackageSpec {
 
 #[test]
 fn the_spec_becomes_an_ar_of_three_members_in_the_order_dpkg_needs() {
-    let deb = bytes(&spec()).unwrap();
+    let deb = made(&spec()).unwrap();
     assert!(deb.starts_with(b"!<arch>\n"));
     let m = members(&deb);
     let names: Vec<&str> = m.iter().map(|(n, _)| n.as_str()).collect();
@@ -115,7 +125,7 @@ fn the_spec_becomes_an_ar_of_three_members_in_the_order_dpkg_needs() {
 
 #[test]
 fn the_control_file_carries_every_relation_of_the_spec() {
-    let m = members(&bytes(&spec()).unwrap());
+    let m = members(&made(&spec()).unwrap());
     let ctl = unpack(&m[1].1);
     let text = String::from_utf8(ctl["control"].2.clone()).unwrap();
     for line in [
@@ -148,7 +158,7 @@ fn the_control_file_carries_every_relation_of_the_spec() {
 
 #[test]
 fn the_data_has_files_folders_links_and_matching_md5sums() {
-    let m = members(&bytes(&spec()).unwrap());
+    let m = members(&made(&spec()).unwrap());
     let d = unpack(&m[2].1);
     assert_eq!(d["usr/share/freesynergy/thing/a.txt"].2, b"hello\n");
     assert_eq!(
@@ -169,7 +179,7 @@ fn the_data_has_files_folders_links_and_matching_md5sums() {
 
 #[test]
 fn the_same_spec_and_source_date_give_the_same_bytes() {
-    assert_eq!(bytes(&spec()).unwrap(), bytes(&spec()).unwrap());
+    assert_eq!(made(&spec()).unwrap(), made(&spec()).unwrap());
 }
 
 #[test]
@@ -178,22 +188,22 @@ fn the_cpu_names_and_the_file_name_follow_debian() {
     for (rpm, deb) in [("noarch", "all"), ("x86_64", "amd64"), ("aarch64", "arm64")] {
         s.arch = rpm.into();
         assert_eq!(
-            file_name(&s).unwrap(),
+            named(&s).unwrap(),
             format!("fs-thing_1.2.3~rc.1-1_{deb}.deb")
         );
     }
     s.arch = "riscv64".into();
-    assert!(file_name(&s).is_err());
+    assert!(named(&s).is_err());
 }
 
 #[test]
 fn a_value_that_would_break_the_control_file_is_refused() {
     let mut s = spec();
     s.name = "fs-thing\nEvil: yes".into();
-    assert!(bytes(&s).is_err());
+    assert!(made(&s).is_err());
     let mut s = spec();
     s.version = "1 2".into();
-    assert!(bytes(&s).is_err());
+    assert!(made(&s).is_err());
 }
 
 #[test]
@@ -201,21 +211,21 @@ fn the_same_spec_in_another_order_gives_the_same_bytes() {
     let mut other = spec();
     other.files.reverse();
     other.requires.reverse();
-    assert_eq!(bytes(&spec()).unwrap(), bytes(&other).unwrap());
+    assert_eq!(made(&spec()).unwrap(), made(&other).unwrap());
 }
 
 #[test]
 fn another_source_date_gives_other_bytes() {
     let mut later = spec();
     later.source_date += 1;
-    assert_ne!(bytes(&spec()).unwrap(), bytes(&later).unwrap());
+    assert_ne!(made(&spec()).unwrap(), made(&later).unwrap());
 }
 
 #[test]
 fn a_description_that_fails_its_own_check_writes_nothing() {
     let mut bad = spec();
     bad.links = vec![Link::new("/usr/bin/fs-evil", "sh").unwrap()];
-    assert!(bytes(&bad).is_err());
+    assert!(made(&bad).is_err());
 }
 
 #[test]
@@ -223,13 +233,13 @@ fn a_control_character_in_the_description_or_the_summary_is_refused() {
     for bad in ["one\rtwo", "one\u{1b}[31mred", "one\u{0}two"] {
         let mut s = spec();
         s.description = bad.into();
-        assert!(bytes(&s).is_err(), "{bad:?}");
+        assert!(made(&s).is_err(), "{bad:?}");
         let mut s = spec();
         s.summary = bad.into();
-        assert!(bytes(&s).is_err(), "{bad:?}");
+        assert!(made(&s).is_err(), "{bad:?}");
     }
     // a line break and a tab are text, not control
     let mut s = spec();
     s.description = "one\n\ttwo".into();
-    assert!(bytes(&s).is_ok());
+    assert!(made(&s).is_ok());
 }

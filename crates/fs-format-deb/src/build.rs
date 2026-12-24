@@ -1,6 +1,6 @@
 //! Pattern: Adapter - the `.deb` container: an `ar` archive of `debian-binary`, `control.tar.gz` and `data.tar.gz`.
 
-use fs_lib_package_spec::PackageSpec;
+use fs_lib_package_spec::CheckedSpec;
 
 use crate::control::control;
 use crate::tar_parts::{control_tar, data_tar};
@@ -19,7 +19,7 @@ pub(crate) fn deb_arch(rpm_arch: &str) -> Result<&'static str, String> {
 ///
 /// # Errors
 /// A text when the CPU has no Debian name.
-pub fn file_name(spec: &PackageSpec) -> Result<String, String> {
+pub fn file_name(spec: &CheckedSpec) -> Result<String, String> {
     Ok(format!(
         "{}_{}-{}_{}.deb",
         spec.name,
@@ -33,9 +33,8 @@ pub fn file_name(spec: &PackageSpec) -> Result<String, String> {
 /// of their place, owner and group are root.
 ///
 /// # Errors
-/// A text when the spec is refused (`PackageSpec::check`), a value is not allowed in a control file, or a place is not clean.
-pub fn bytes(spec: &PackageSpec) -> Result<Vec<u8>, String> {
-    spec.check().map_err(|x| format!("deb: {x}"))?;
+/// A text when a value is not allowed in a control file, or a place is not clean.
+pub fn bytes(spec: &CheckedSpec) -> Result<Vec<u8>, String> {
     let arch = deb_arch(&spec.arch)?;
     let mtime = spec.source_date;
     let (data, sums, kib) = data_tar(spec, mtime)?;
@@ -61,7 +60,7 @@ pub fn bytes(spec: &PackageSpec) -> Result<Vec<u8>, String> {
 ///
 /// # Errors
 /// As [`bytes`], or a text when `out` fails.
-pub fn write(spec: &PackageSpec, out: &mut dyn std::io::Write) -> Result<(), String> {
+pub fn write(spec: &CheckedSpec, out: &mut dyn std::io::Write) -> Result<(), String> {
     out.write_all(&bytes(spec)?)
         .map_err(|e| format!("deb: {e}"))
 }
