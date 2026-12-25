@@ -48,7 +48,12 @@ impl std::fmt::Display for Stopped {
 impl std::error::Error for Stopped {}
 
 /// The compressed bytes of one member, handed to a decoder; it counts what is left, so that after the decoder has ended the caller can see
-/// whether the decoder used the member up. Every decoder reads exactly through this type, so a decoder that read ahead is no way round.
+/// whether the decoder used the member up. The count is only as exact as the decoder's reading: a decoder that read ahead past the end of
+/// its first member, stream or frame would hide trailing bytes from it. None of the three does: gzip (`flate2` bufread) consumes exactly
+/// what it used; xz (`lzma-rust2`) reads the header, block header, padding, check, index and footer by exact size and each LZMA2 chunk
+/// by `read_exact` of the compressed size the chunk header declares; zstd (`ruzstd`) reads every header, block and checksum by
+/// `read_exact` of its declared size. Read in the sources of the versions pinned in `Cargo.lock`; the rows of `tests/trailing_large.rs`
+/// prove it for a second member, stream or frame whose compressed size is over 64 KiB, but do not replace a re-check on a decoder update.
 struct Tracked<'a> {
     bytes: &'a [u8],
     left: Rc<Cell<usize>>,
