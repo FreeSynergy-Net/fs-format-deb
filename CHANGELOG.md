@@ -2,6 +2,10 @@
 
 Version = tag.
 
+## Unreleased
+
+- (25.12., AI-written, Claude Sonnet 5.5; Added) The HOSTILE-INPUT reader: `read`, `Limits`, `Reading`, `Entry`, `EntryKind`, `Control`, `Relation`, `Md5Entry`, `Refusal`, `Bound`. Reads the members, the control fields, the `md5sums` and the entry list of a `.deb` in memory without extracting anything; floors as data with a code ceiling, measured on 34 real packages; gzip, xz and zstd through one bounded reader with pure-Rust decoders (`flate2`, `lzma-rust2`, `ruzstd`); typed refusals; a stop callback. New dependencies: `lzma-rust2`, `ruzstd`. Rows: truncated and hostile `ar`, member order and count, names, duplicates, bombs, control and md5sums, each compression, the seeded mutation row with a counting allocator, the round trip with the writer. Compressed bytes left after the first gzip member, xz stream or zstd frame of the control or data member (`Refusal::TrailingData`), non-zero data after the tar end marker, a tar without an end marker, a hard link that does not name an earlier non-folder entry, and a file or link over a folder part of an earlier entry are refused.
+
 ## 0.0.1
 
 - Working version, only lightly tested, may change. Written with AI help (Claude Sonnet 5.5).

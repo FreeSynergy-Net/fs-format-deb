@@ -21,3 +21,10 @@ tar = "0.4"
 flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
 # The `md5sums` file of a deb lists MD5 sums by the format's definition; it is a checksum for transport, never a security proof.
 md-5 = "0.10"
+# Decoders of the other two compressions of a `.deb` (pure Rust, no C library): xz and zstd.
+lzma-rust2 = { version = "0.27", default-features = false, features = ["std", "xz"] }
+ruzstd = { version = "0.9", default-features = false, features = ["std"] }
+
+[dev-dependencies]
+# Test fixtures of the other compressions: the xz encoder (zstd's encoder is in `ruzstd` itself).
+lzma-rust2 = { version = "0.27", default-features = false, features = ["std", "xz", "encoder"] }
