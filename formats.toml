@@ -1,7 +1,7 @@
 # The header lines of the sheet (`format = "fsp/1"` and the role word) follow when the role word of a format sheet is decided with the owner of
 # fs-format-fsp: fsp/1 knows only program and module today, so this file is read by nobody yet.
 
-# Debian package. Magic is the ar header `!<arch>` followed by `debian-binary`.
+# Debian package. Magic is the ar header `!<arch>` followed by the first member name `debian-binary` (21 bytes; the name field is space padded, so no byte after it is fixed).
 [[formats]]
 media_type = "application/vnd.debian.binary-package"
 endings = ["deb"]
@@ -14,4 +14,4 @@ open_reason = "Documented in deb(5) and the Debian Policy; free implementations 
 loses = []
 reads_features = []
 families = ["package"]
-magic = [[0, "213c617263683e0a64656269616e2d62696e6172790a"]]
+magic = [[0, "213c617263683e0a64656269616e2d62696e617279"]]

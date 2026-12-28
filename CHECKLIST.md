@@ -20,3 +20,4 @@ What is left to complete this repo (English; public, no internal notes).
 
 - [ ] The reader of the `[[formats]]` table and the role word of a format sheet exist in `fs-format-fsp` (card on its owner); then `formats.toml` gets its header lines and is read without a change, or its field names are corrected first.
 - [ ] The offer is generated into the catalog from `metainfo.xml` (our own signed origin only; a foreign repository cannot add a format word) and the `<release>` entry is added at the next tag.
+- [ ] A test checks the sheet magic (`formats.toml`) against the bytes `build.rs` writes (first 21 bytes of a built package); the magic is the ar header plus the first member name only.
