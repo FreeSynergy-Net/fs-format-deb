@@ -33,6 +33,37 @@ fn member(dest: &str, dir: bool) -> Result<String, String> {
     Ok(p)
 }
 
+/// The target of a link as the writer takes it: a relative target stays as it is; an absolute target of the package (`/usr/lib/x` for the
+/// link `/usr/bin/y`) becomes the relative path between the two places (`../lib/x`), which is what the same link means inside the package.
+fn relative_target(dest: &str, target: &str) -> Result<String, String> {
+    if !target.starts_with('/') {
+        return Ok(target.to_string());
+    }
+    let clean = |text: &'_ str| -> Result<Vec<String>, String> {
+        let parts: Vec<&str> = text.split('/').filter(|p| !p.is_empty()).collect();
+        if parts.iter().any(|p| *p == "." || *p == "..") {
+            return Err(format!(
+                "deb: the link {dest:?} has the target {target:?}: no . or .. in an absolute target"
+            ));
+        }
+        Ok(parts.iter().map(|p| (*p).to_string()).collect())
+    };
+    let target_parts = clean(target)?;
+    let mut folder = clean(dest)?;
+    folder.pop();
+    let common = folder
+        .iter()
+        .zip(&target_parts)
+        .take_while(|(a, b)| a == b)
+        .count();
+    let mut parts = vec!["..".to_string(); folder.len() - common];
+    parts.extend(target_parts[common..].iter().cloned());
+    if parts.is_empty() {
+        return Err(format!("deb: the link {dest:?} points to its own folder"));
+    }
+    Ok(parts.join("/"))
+}
+
 /// The data archive, the `md5sums` text and the size in KiB. Folders above the package's own files are added (as `dpkg-deb` expects them), once each.
 pub(crate) fn data_tar(spec: &PackageSpec, mtime: u32) -> Result<(Vec<u8>, String, u64), String> {
     let (mut sums, mut bytes_total) = (String::new(), 0u64);
@@ -76,7 +107,10 @@ pub(crate) fn data_tar(spec: &PackageSpec, mtime: u32) -> Result<(Vec<u8>, Strin
     let mut links: Vec<_> = spec.links.iter().collect();
     links.sort_by(|a, b| a.dest().cmp(b.dest()));
     for l in links {
-        entries.push(WriteEntry::symlink(member(l.dest(), false)?, l.target()));
+        entries.push(WriteEntry::symlink(
+            member(l.dest(), false)?,
+            relative_target(l.dest(), l.target())?,
+        ));
     }
     Ok((archive(&entries, mtime)?, sums, bytes_total.div_ceil(1024)))
 }
@@ -105,4 +139,29 @@ pub(crate) fn control_tar(
         entries.push(WriteEntry::file("md5sums", sums.as_bytes(), 0o644));
     }
     archive(&entries, mtime)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::relative_target;
+
+    #[test]
+    fn an_absolute_target_becomes_the_path_between_the_places() {
+        assert_eq!(
+            relative_target("/usr/bin/y", "/usr/lib/x").unwrap(),
+            "../lib/x"
+        );
+        assert_eq!(relative_target("/usr/bin/y", "/usr/bin/z").unwrap(), "z");
+        assert_eq!(relative_target("/y", "/usr/lib/x").unwrap(), "usr/lib/x");
+        assert_eq!(relative_target("/a/b/c/y", "/x").unwrap(), "../../../x");
+    }
+
+    #[test]
+    fn a_relative_target_stays_and_dots_in_an_absolute_one_are_refused() {
+        assert_eq!(relative_target("/usr/bin/y", "z").unwrap(), "z");
+        assert!(
+            relative_target("/usr/bin/y", "/usr/../etc").is_err(),
+            "dots are refused"
+        );
+    }
 }

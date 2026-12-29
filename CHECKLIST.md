@@ -3,7 +3,7 @@
 What is left to complete this repo (English; public, no internal notes).
 
 - [ ] 29.12. Remove `.fs/ci-patch.toml` (the tar.gz writer of `fs-format-targz` is taken by its pushed sha) and the tracked pins when `fs-format-targz` with its writer is released in the freesynergy registry; the dependency line `fs-format-targz = "0.0.3"` then names that release
-- [ ] 29.12. Absolute symbolic links: the writer refuses an absolute link target, but Debian packages often carry such links (for example into `/usr/lib`); decide with the owner of the spec whether a spec link may be absolute (then the writer needs a closed, reviewed allowance) or stays relative
+- [ ] 29.12. Absolute symbolic links: a spec link with an absolute target is written as the relative path between its place and the target (`/usr/lib/x` from `/usr/bin/y` is `../lib/x`), because the tar.gz writer takes relative targets only (the root of the package is the root of the installed system, so the meaning is the same); a target with `.` or `..` in an absolute path is refused
 - [ ] first landing: the branch is reviewed and landed
 - [ ] 24.12. The `Format` trait layer: `write` takes the package description as a tree (kind key `package-description`, declared as data next to `fs-lib-package-spec`; `write_with` and `WriteInput { source_date }` from the interfaces), `read` gives a Reading
 - [x] 25.12. HOSTILE READ of a `.deb` (`read`, `Limits`; rows and measured floors: README, tests `ar_hostile`, `bounds`, `names_hostile`, `links`, `trailing`, `roundtrip`, `mutation`, `structure`; the seeded mutation test with a counting allocator stands in for the fuzzer)
