@@ -4,4 +4,4 @@
 index = "https://github.com/FreeSynergy-Net/fs-crates"
 
 [patch.freesynergy]
-fs-format-targz = { git = "https://github.com/FreeSynergy-Net/fs-format-targz", rev = "28a4c0e1412a394d5852097e2ffaa25b956fea1e" }
+fs-format-targz = { git = "https://github.com/FreeSynergy-Net/fs-format-targz", rev = "a3046c80f10c616c14e256c20395364ce09173dd" }
