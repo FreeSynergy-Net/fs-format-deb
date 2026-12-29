@@ -1,0 +1,7 @@
+# Patch file for the patch-by-sha CI of fs-format-deb: the tar.gz writer of fs-format-targz is not released yet, so it is taken by its pushed sha.
+# Removed (with the tracked pins) when fs-format-targz has its release in the freesynergy registry.
+[registries.freesynergy]
+index = "https://github.com/FreeSynergy-Net/fs-crates"
+
+[patch.freesynergy]
+fs-format-targz = { git = "https://github.com/FreeSynergy-Net/fs-format-targz", rev = "5ecb3fd8b9873630b0e10a6df900a445fd33c024" }
