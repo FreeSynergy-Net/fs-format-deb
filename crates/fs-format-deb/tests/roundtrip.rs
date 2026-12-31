@@ -11,7 +11,7 @@ fn spec() -> PackageSpec {
     PackageSpec {
         name: "fs-thing".into(),
         arch: "noarch".into(),
-        version: "1.2.3~rc.1".into(),
+        version: "1.2.3".into(),
         release: "1".into(),
         license: "MIT".into(),
         summary: "A thing".into(),
@@ -19,6 +19,7 @@ fn spec() -> PackageSpec {
         url: Some("https://example.org/thing".into()),
         files: vec![
             SpecFile::dir("/usr/share/freesynergy/programs/thing", 0o750).unwrap(),
+            common::program_file("fs-thing", "1.2.3"),
             SpecFile::file(
                 "/usr/share/freesynergy/programs/thing/a.txt",
                 b"hello\n".to_vec(),
@@ -75,7 +76,7 @@ fn the_reader_returns_what_the_writer_was_given() {
             c.version.as_str(),
             c.architecture.as_str()
         ),
-        ("fs-thing", "1.2.3~rc.1-1", "all")
+        ("fs-thing", "1.2.3-1", "all")
     );
     assert_eq!(c.summary, "A thing");
     assert_eq!(c.description, "First line.\n\nSecond line.");

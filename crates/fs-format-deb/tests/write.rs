@@ -2,6 +2,8 @@
 //! readers of the crates (no `dpkg` needed), and the relations of the spec (`Requires`, `Obsoletes`, `Provides`, `Conflicts`, config
 //! files, links) are in the control file.
 
+mod common;
+
 use fs_format_deb::{bytes, file_name};
 use fs_lib_package_spec::{Link, Obsolete, PackageSpec, Req, ReqKind, SpecFile};
 use std::collections::BTreeMap;
@@ -66,7 +68,7 @@ fn spec() -> PackageSpec {
     PackageSpec {
         name: "fs-thing".into(),
         arch: "noarch".into(),
-        version: "1.2.3~rc.1".into(),
+        version: "1.2.3".into(),
         release: "1".into(),
         license: "MIT".into(),
         summary: "A thing".into(),
@@ -74,6 +76,7 @@ fn spec() -> PackageSpec {
         url: Some("https://example.org/thing".into()),
         files: vec![
             SpecFile::dir("/usr/share/freesynergy/programs/thing", 0o750).unwrap(),
+            common::program_file("fs-thing", "1.2.3"),
             SpecFile::file(
                 "/usr/share/freesynergy/programs/thing/a.txt",
                 b"hello\n".to_vec(),
@@ -133,7 +136,7 @@ fn the_control_file_carries_every_relation_of_the_spec() {
     let text = String::from_utf8(ctl["control"].2.clone()).unwrap();
     for line in [
         "Package: fs-thing",
-        "Version: 1.2.3~rc.1-1",
+        "Version: 1.2.3-1",
         "Architecture: all",
         "Depends: fs-starter (>= 0.0.14)",
         "Recommends: fs-extra",
@@ -195,10 +198,7 @@ fn the_cpu_names_and_the_file_name_follow_debian() {
     let mut s = spec();
     for (rpm, deb) in [("noarch", "all"), ("x86_64", "amd64"), ("aarch64", "arm64")] {
         s.arch = rpm.into();
-        assert_eq!(
-            named(&s).unwrap(),
-            format!("fs-thing_1.2.3~rc.1-1_{deb}.deb")
-        );
+        assert_eq!(named(&s).unwrap(), format!("fs-thing_1.2.3-1_{deb}.deb"));
     }
     s.arch = "riscv64".into();
     assert!(named(&s).is_err());
@@ -250,4 +250,14 @@ fn a_control_character_in_the_description_or_the_summary_is_refused() {
     let mut s = spec();
     s.description = "one\n\ttwo".into();
     assert!(made(&s).is_ok());
+}
+
+#[test]
+fn the_program_file_is_written_untouched() {
+    let m = members(&made(&spec()).unwrap());
+    let d = unpack(&m[2].1);
+    assert_eq!(
+        d["usr/share/freesynergy/programs/thing/program.toml"].2,
+        common::program_text("fs-thing", "1.2.3").as_bytes()
+    );
 }

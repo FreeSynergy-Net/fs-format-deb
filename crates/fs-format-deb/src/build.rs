@@ -1,6 +1,6 @@
 //! Pattern: Adapter - the `.deb` container: an `ar` archive of `debian-binary`, `control.tar.gz` and `data.tar.gz`.
 
-use fs_lib_package_spec::CheckedSpec;
+use fs_lib_package_spec::{CheckedSpec, program_file_place};
 
 use crate::control::control;
 use crate::tar_parts::{control_tar, data_tar};
@@ -35,6 +35,7 @@ pub fn file_name(spec: &CheckedSpec) -> Result<String, String> {
 /// # Errors
 /// A text when a value is not allowed in a control file, or a place is not clean.
 pub fn bytes(spec: &CheckedSpec) -> Result<Vec<u8>, String> {
+    verify_program_file(spec)?;
     let arch = deb_arch(&spec.arch)?;
     let mtime = spec.source_date;
     let (data, sums, kib) = data_tar(spec, mtime)?;
@@ -63,4 +64,21 @@ pub fn bytes(spec: &CheckedSpec) -> Result<Vec<u8>, String> {
 pub fn write(spec: &CheckedSpec, out: &mut dyn std::io::Write) -> Result<(), String> {
     out.write_all(&bytes(spec)?)
         .map_err(|e| format!("deb: {e}"))
+}
+
+/// The program file of a program package: the bytes this writer is about to write are the bytes the check of the spec read (no gap between
+/// check and use). A package that is not a program has nothing to compare.
+fn verify_program_file(spec: &CheckedSpec) -> Result<(), String> {
+    let place = program_file_place(&spec.name);
+    match spec
+        .files
+        .iter()
+        .find(|f| f.dest() == place)
+        .and_then(|f| f.bytes())
+    {
+        Some(bytes) => spec
+            .verify_program_bytes(bytes)
+            .map_err(|refusal| format!("deb: {refusal}")),
+        None => Ok(()),
+    }
 }

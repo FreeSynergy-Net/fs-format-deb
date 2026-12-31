@@ -5,6 +5,26 @@ use std::io::Write;
 
 use fs_format_deb::{Limits, Reading, Refusal, read};
 
+/// The program file text of the program `name` (`fs-<name>`) at `version` (the one the spec check of a program package reads).
+pub fn program_text(name: &str, version: &str) -> String {
+    let program = name.strip_prefix("fs-").unwrap_or(name);
+    format!(
+        "format = \"fsp/1\"\nrole = \"program\"\n\n[program]\nname = \"{program}\"\nversion = \"{version}\"\ntitle = \"{program}-title\"\nicon = \"{program}-icon\"\n\n[[frontend]]\nname = \"{program}-list\"\ndescription = \"forms/{program}-list.toml\"\nstart = true\n"
+    )
+}
+
+/// The program file of the package `name` at `version`, as the one plain file a program package must ship.
+pub fn program_file(name: &str, version: &str) -> fs_lib_package_spec::SpecFile {
+    let program = name.strip_prefix("fs-").unwrap_or(name);
+    fs_lib_package_spec::SpecFile::file(
+        &format!("/usr/share/freesynergy/programs/{program}/program.toml"),
+        program_text(name, version).into_bytes(),
+        0o644,
+        false,
+    )
+    .unwrap()
+}
+
 pub const CONTROL: &str = "Package: fs-thing\nVersion: 1.0-1\nArchitecture: all\n";
 
 pub fn gzip(raw: &[u8]) -> Vec<u8> {
